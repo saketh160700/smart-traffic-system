@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Logs - ITMS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .logs-container { max-width: 1400px; margin: auto; padding: 50px 20px; z-index: 2; position: relative; text-align: center; }
+        .logs-container h1 { font-size: 3rem; font-weight: 800; margin-bottom: 20px; background: linear-gradient(90deg, #fff, var(--neon-blue), var(--neon-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 0 30px rgba(0, 243, 255, 0.3); }
+        .table-wrapper { width: 100%; overflow-x: auto; background: rgba(20, 25, 40, 0.6); backdrop-filter: blur(20px); border-radius: 12px; border: 1px solid rgba(0, 243, 255, 0.2); box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5); padding: 20px; text-align: left; margin-bottom: 40px; }
+        table { width: 100%; border-collapse: collapse; color: #fff; min-width: 1000px; }
+        th, td { padding: 12px 15px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); text-align: center; }
+        th { background: rgba(0, 243, 255, 0.1); color: var(--neon-blue); text-transform: uppercase; font-size: 0.9em; letter-spacing: 1px; }
+        tr:hover { background: rgba(188, 19, 254, 0.2); }
+        td { font-family: 'Courier New', monospace; font-size: 1.1em; }
+        .empty-state { color: #94a3b8; font-size: 1.2rem; padding: 40px; text-align: center; }
+        .controls { margin-top: 30px; display: flex; justify-content: center; gap: 20px; }
+    </style>
+</head>
+<body>
+    <div class="logs-container">
+        <h1>Raw Database Logs</h1>
+        <p style="color: #94a3b8; margin-bottom: 30px;">Showing the last 200 traffic light cycle records directly from SQLite.</p>
+        
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Timestamp (UTC)</th>
+                        <th>Lane #</th>
+                        <th>Cars</th>
+                        <th>Buses</th>
+                        <th>Trucks</th>
+                        <th>Motorcycles</th>
+                        <th>Ambulances</th>
+                        <th>Green Time (s)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in records %}
+                    <tr>
+                        <td style="color: #fff;">#{{ record['id'] }}</td>
+                        <td style="color: var(--neon-blue);">{{ record['timestamp'] }}</td>
+                        <td><strong>Lane {{ record['lane_id'] }}</strong></td>
+                        <td>{{ record['car_count'] }}</td>
+                        <td>{{ record['bus_count'] }}</td>
+                        <td>{{ record['truck_count'] }}</td>
+                        <td>{{ record['motorcycle_count'] }}</td>
+                        <td style="color: {% if record['ambulance_count'] > 0 %}#ff3366{% else %}#fff{% endif %};">
+                            {{ record['ambulance_count'] }}
+                        </td>
+                        <td style="color: var(--neon-purple);">{{ record['green_duration'] }}s</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9">
+                            <div class="empty-state">No traffic cycles have been recorded yet. Start the dashboard streams!</div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="controls">
+            <a href="{{ url_for('analysis_page') }}" class="button" style="background: rgba(188, 19, 254, 0.1); border-color: var(--neon-purple); color: #fff;">Back to Analysis</a>
+            <a href="{{ url_for('dashboard') }}" class="button">Back to Dashboard</a>
+        </div>
+    </div>
+</body>
+</html>

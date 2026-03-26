@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Dashboard - ITMS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .analysis-container {
+            max-width: 1300px;
+            margin: auto;
+            text-align: center;
+            padding: 50px 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .analysis-container h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 50px;
+            background: linear-gradient(90deg, #fff, var(--neon-blue), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(0, 243, 255, 0.3);
+            animation: float 5s ease-in-out infinite;
+        }
+
+        .chart-container {
+            width: 85%;
+            margin: 50px auto;
+            padding: 40px;
+            background: rgba(20, 25, 40, 0.4);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(0, 243, 255, 0.05);
+            transition: transform 0.5s ease, box-shadow 0.5s ease;
+            transform-style: preserve-3d;
+        }
+
+        .chart-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(188, 19, 254, 0.1), 0 0 20px rgba(0, 243, 255, 0.3);
+            border-color: var(--neon-purple);
+        }
+
+        .chart-container h2 {
+            color: #fff;
+            font-size: 2rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+        }
+
+        .chart-container p {
+            color: var(--text-muted);
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+
+        .stats-table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .stats-table th,
+        .stats-table td {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            text-align: center;
+            color: #fff;
+        }
+
+        .stats-table th {
+            background-color: rgba(0, 243, 255, 0.1);
+            font-size: 1.1em;
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            backdrop-filter: blur(5px);
+        }
+
+        .stats-table td {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.2em;
+            font-weight: bold;
+            background-color: rgba(20, 25, 40, 0.5);
+        }
+
+        .stats-table tr:hover td {
+            background-color: rgba(188, 19, 254, 0.2);
+            color: #fff;
+        }
+
+        /* Chart.js specific dark theme overrides is handled in JS */
+
+        .controls {
+            text-align: center;
+            padding: 40px 0 10px 0;
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="analysis-container">
+        <h1>Analysis Dashboard</h1>
+
+        <div class="chart-container">
+            <h2>Cumulative Vehicles Passed (Per Lane)</h2>
+            <p>Total vehicles counted when their lane's light turned red.</p>
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>Lane</th>
+                        <th>Cars</th>
+                        <th>Buses</th>
+                        <th>Trucks</th>
+                        <th>Motorcycles</th>
+                        <th>Emergency</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody id="vehicle-counts-body">
+                </tbody>
+            </table>
+        </div>
+
+        <div class="chart-container">
+            <h2>Current Traffic Density (Live)</h2>
+            <p>Live snapshot of vehicle count in each lane.</p>
+            <canvas id="densityChart"></canvas>
+        </div>
+
+        <div class="chart-container">
+            <h2>System Efficiency (Smart vs. Traditional)</h2>
+            <p>Compares the dynamic green light time (Smart) vs. a fixed 30-second timer (Traditional).</p>
+            <canvas id="efficiencyChart"></canvas>
+        </div>
+
+        <div class="controls">
+            <a href="{{ url_for('dashboard') }}" class="button">Back to Dashboard</a>
+            <a href="{{ url_for('logs_page') }}" class="button" style="background: rgba(188, 19, 254, 0.1); border-color: var(--neon-purple); color: #fff; text-shadow: 0 0 10px rgba(188, 19, 254, 0.5);">View Raw Database Logs</a>
+        </div>
+    </div>
+
+    <script>
+        let densityChart, efficiencyChart;
+        const vehicleTypes = ['Car', 'Bus', 'Truck', 'Motorcycle', 'Emergency'];
+
+        Chart.defaults.color = '#e2e8f0';
+        Chart.defaults.font.family = '"Outfit", "Inter", sans-serif';
+
+        const densityCtx = document.getElementById('densityChart').getContext('2d');
+        densityChart = new Chart(densityCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Lane 1', 'Lane 2', 'Lane 3', 'Lane 4'],
+                datasets: [{
+                    label: 'Current Vehicle Density',
+                    data: [0, 0, 0, 0],
+                    backgroundColor: [
+                        'rgba(0, 243, 255, 0.8)',
+                        'rgba(188, 19, 254, 0.8)',
+                        'rgba(255, 170, 0, 0.8)',
+                        'rgba(0, 255, 136, 0.8)'
+                    ],
+                    borderColor: [
+                        '#00f3ff',
+                        '#bc13fe',
+                        '#ffaa00',
+                        '#00ff88'
+                    ],
+                    borderWidth: 2,
+                    borderRadius: 8,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: { labels: { color: '#e0e7ff', font: { size: 14, weight: 'bold' } } }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: '#94a3b8' },
+                        grid: { color: 'rgba(255,255,255,0.05)' }
+                    },
+                    x: {
+                        ticks: { color: '#94a3b8', font: { size: 14, weight: 'bold' } },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        const efficiencyCtx = document.getElementById('efficiencyChart').getContext('2d');
+        efficiencyChart = new Chart(efficiencyCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Lane 1', 'Lane 2', 'Lane 3', 'Lane 4'],
+                datasets: [
+                    {
+                        label: 'Smart System (Dynamic Time)',
+                        data: [0, 0, 0, 0],
+                        backgroundColor: 'rgba(0, 243, 255, 0.8)',
+                        borderColor: '#00f3ff',
+                        borderWidth: 2,
+                        borderRadius: 8
+                    },
+                    {
+                        label: 'Traditional System (Fixed Time)',
+                        data: [30, 30, 30, 30],
+                        backgroundColor: 'rgba(255, 51, 102, 0.7)',
+                        borderColor: '#ff3366',
+                        borderWidth: 2,
+                        borderRadius: 8
+                    }
+                ]
+            },
+            options: {
+                plugins: {
+                    legend: { labels: { color: '#e0e7ff', font: { size: 14, weight: 'bold' } } }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: 'Green Light Time (seconds)', color: '#00f3ff', font: { weight: 'bold' } },
+                        ticks: { color: '#94a3b8' },
+                        grid: { color: 'rgba(255,255,255,0.05)' }
+                    },
+                    x: {
+                        ticks: { color: '#94a3b8', font: { size: 14, weight: 'bold' } },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        async function fetchAnalysisData() {
+            try {
+                const response = await fetch('/api/analysis_data');
+                if (!response.ok) throw new Error('API request failed');
+
+                const data = await response.json();
+                updateVehicleTables(data.cumulative_counts);
+                updateDensityGraph(data.current_density);
+                updateEfficiencyGraph(data.last_green_times);
+            } catch (error) {
+                console.error("Error fetching analysis data:", error);
+            }
+        }
+
+        function updateVehicleTables(cumulativeData) {
+            const tableBody = document.getElementById('vehicle-counts-body');
+            tableBody.innerHTML = '';
+
+            for (let i = 1; i <= 4; i++) {
+                const laneData = cumulativeData[i];
+                let total = 0;
+                let rowHtml = `<tr><td><span style="color:var(--neon-blue);">Lane ${i}</span></td>`;
+
+                vehicleTypes.forEach(vehicle => {
+                    const count = laneData[vehicle] || 0;
+                    total += count;
+                    rowHtml += `<td>${count}</td>`;
+                });
+
+                rowHtml += `<td><strong style="color:var(--neon-purple);">${total}</strong></td></tr>`;
+                tableBody.innerHTML += rowHtml;
+            }
+        }
+
+        function updateDensityGraph(densityData) {
+            const dataArray = [densityData[1] || 0, densityData[2] || 0, densityData[3] || 0, densityData[4] || 0];
+            densityChart.data.datasets[0].data = dataArray;
+            densityChart.update();
+        }
+
+        function updateEfficiencyGraph(greenTimeData) {
+            const dataArray = [greenTimeData[1] || 0, greenTimeData[2] || 0, greenTimeData[3] || 0, greenTimeData[4] || 0];
+            efficiencyChart.data.datasets[0].data = dataArray;
+            efficiencyChart.update();
+        }
+
+        setInterval(fetchAnalysisData, 3000);
+        fetchAnalysisData();
+    </script>
+</body>
+
+</html>

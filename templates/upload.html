@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Videos - ITMS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .upload-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 80vh;
+            padding: 40px 20px;
+            perspective: 1200px;
+        }
+
+        .upload-container {
+            background: rgba(20, 25, 40, 0.4);
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            width: 100%;
+            max-width: 600px;
+            padding: 50px 40px;
+            border-radius: 24px;
+            box-shadow:
+                0 25px 50px rgba(0, 0, 0, 0.5),
+                inset 0 0 20px rgba(0, 243, 255, 0.1);
+            transform: rotateX(5deg);
+            animation: float 6s infinite ease-in-out;
+            text-align: center;
+        }
+
+        .upload-container h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #fff, var(--neon-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        .upload-container p {
+            color: var(--text-muted);
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+
+        .upload-form .form-group {
+            margin-bottom: 25px;
+            text-align: left;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            transition: all 0.3s;
+        }
+
+        .upload-form .form-group:hover {
+            border-color: var(--neon-purple);
+            box-shadow: 0 0 15px rgba(188, 19, 254, 0.3);
+            transform: translateX(5px);
+        }
+
+        .upload-form label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: var(--neon-blue);
+            font-size: 1rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .upload-form input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            border: 1px dashed rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+        }
+
+        .upload-form input[type="file"]::file-selector-button {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: none;
+            background: var(--neon-blue);
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            margin-right: 15px;
+            transition: all 0.2s;
+        }
+
+        .upload-form input[type="file"]::file-selector-button:hover {
+            background: #fff;
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .upload-form .button {
+            margin-top: 20px;
+            width: 100%;
+            padding: 18px;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="upload-wrapper">
+        <div class="upload-container">
+            <h1>Upload Lane Videos</h1>
+            <p>Please upload one video file for each of the four lanes.</p>
+
+            <form action="{{ url_for('upload_page') }}" method="POST" enctype="multipart/form-data" class="upload-form">
+                <div class="form-group">
+                    <label for="video1">Lane 1 Video:</label>
+                    <input type="file" id="video1" name="video1" accept="video/*" required>
+                </div>
+                <div class="form-group">
+                    <label for="video2">Lane 2 Video:</label>
+                    <input type="file" id="video2" name="video2" accept="video/*" required>
+                </div>
+                <div class="form-group">
+                    <label for="video3">Lane 3 Video:</label>
+                    <input type="file" id="video3" name="video3" accept="video/*" required>
+                </div>
+                <div class="form-group">
+                    <label for="video4">Lane 4 Video:</label>
+                    <input type="file" id="video4" name="video4" accept="video/*" required>
+                </div>
+                <button type="submit" class="button">Initialize Simulation</button>
+            </form>
+        </div>
+    </div>
+</body>
+
+</html>

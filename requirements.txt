@@ -1,0 +1,8 @@
+tensorflow
+opencv-python
+flask
+scikit-learn
+pandas
+scikit-image
+matplotlib
+ultralytics

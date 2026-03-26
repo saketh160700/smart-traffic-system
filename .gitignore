@@ -1,0 +1,39 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Uploaded files
+uploads/*
+!uploads/.gitkeep
+
+# Error logs
+error_log.txt
+traceback.txt
+
+# Database
+users.db
+*.sqlite3
+
+# Virtual environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# macOS
+.DS_Store
+
+# Ignore video samples
+*.mp4
+*.avi
+*.mov
+*.mkv
+Video Samples/
